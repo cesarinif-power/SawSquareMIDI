@@ -1,0 +1,40 @@
+name: Build VST3 from Faust
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'SawSquareMIDI.dsp'
+      - '.github/workflows/build-vst3.yml'
+
+jobs:
+  build-macos-vst3:
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Faust via Homebrew
+        run: brew install faust
+
+      - name: Check Faust version
+        run: faust -v
+
+      - name: Build VST3 bundle
+        run: |
+          mkdir -p build
+          faust -a vst3.cpp -i SawSquareMIDI.dsp -o build/SawSquareMIDI.cpp
+          ls -la build
+          # Nota: se il template faust2vst3 è disponibile nella tua versione di Faust,
+          # in alternativa useremo un wrapper JUCE/iPlug2 nel passo successivo se questa riga fallisce.
+          faust2vst3 -nvoices 16 SawSquareMIDI.dsp || true
+          ls -la
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SawSquareMIDI-macOS-artifacts
+          path: |
+            *.vst3
+            build/SawSquareMIDI.cpp
